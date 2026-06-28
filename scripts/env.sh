@@ -22,7 +22,10 @@ RESULTS_DIR="${RESULTS_DIR:-$ROOT_DIR/results}"
 # ---------------------------------------------------------------------------
 DEVICE="${DEVICE:-nvidia}"
 PORT="${PORT:-8102}"
-TP="${TP:-1}"                       # 张量并行；单卡 4090 = 1
+TP="${TP:-1}"                       # 张量并行 world size；单卡 4090 = 1，多卡填卡数
+# 选择物理卡：InfiniLM 默认用逻辑 device 0..TP-1，用 CUDA_VISIBLE_DEVICES 映射物理卡。
+# 例：8 卡机只用后 4 张做 TP=4 ->  VISIBLE_DEVICES=4,5,6,7
+VISIBLE_DEVICES="${VISIBLE_DEVICES:-}"   # 空 = 不限制（用全部可见卡）
 MAX_NEW_TOKENS="${MAX_NEW_TOKENS:-4096}"
 MAX_BATCH_SIZE="${MAX_BATCH_SIZE:-64}"   # 服务端允许的最大并发批
 BLOCK_SIZE="${BLOCK_SIZE:-256}"     # InfiniLM PagedKV 默认 block_size=256，勿改

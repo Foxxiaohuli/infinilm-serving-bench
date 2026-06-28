@@ -9,6 +9,16 @@ SERVER_PY="$INFINILM_HOME/python/infinilm/server/inference_server.py"
 [[ -f "$SERVER_PY" ]] || { echo "找不到 $SERVER_PY，请设置 INFINILM_HOME" >&2; exit 1; }
 [[ -d "$MODEL" ]]     || { echo "找不到模型目录 $MODEL，请设置 MODEL" >&2; exit 1; }
 
+# 多卡：用 CUDA_VISIBLE_DEVICES 选物理卡。InfiniLM TP 是单进程多线程(RankWorker)，
+# 无需 torchrun；--tp N 会用逻辑 device 0..N-1，即可见卡里的前 N 张。
+if [[ -n "${VISIBLE_DEVICES}" ]]; then
+  export CUDA_VISIBLE_DEVICES="$VISIBLE_DEVICES"
+  echo "[server] CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES  (TP=$TP)"
+fi
+if [[ "$TP" -gt 1 ]]; then
+  echo "[server] 多卡张量并行: TP=$TP（单进程内 $TP 个 RankWorker 线程）"
+fi
+
 # --- 自动计算 num-blocks（除非手动指定 NUM_BLOCKS>0）-----------------------
 if [[ "${NUM_BLOCKS}" -le 0 ]]; then
   NUM_BLOCKS="$(python "$(dirname "${BASH_SOURCE[0]}")/kv_budget.py" \

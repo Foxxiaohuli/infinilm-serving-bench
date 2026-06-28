@@ -127,16 +127,31 @@ bash scripts/stop_server.sh
 
 ## 7. 70B / 大卡扩展
 
-70B 需要多卡张量并行，**不能在单张 4090 上跑**。在多卡机器上：
+70B 需要多卡张量并行，**不能在单张 4090 上跑**。
+
+> **InfiniLM 的 TP 是「单进程多线程」**：一个进程内起 `TP` 个 `RankWorker` 线程，
+> 各自绑定一张卡，`infinicclCommInitAll` 一次性建好 N 个 communicator。
+> **不需要 torchrun / 多进程**，`--tp N` 一个参数即可（本工具已贯通）。
+> 切分走 `ColumnParallelLinear` / `RowParallelLinear`，AllReduce 在 `o_proj` / `down_proj` 内完成。
+
+在多卡机器上：
 
 ```bash
 export MODEL=/path/to/9g_70b
 export SERVED_NAME=9g_70b
-export TP=4                 # 卡数；KV per-rank 会自动除以 TP
+export TP=4                    # world size = 卡数；KV per-rank 自动除以 TP
+export VISIBLE_DEVICES=0,1,2,3 # 选物理卡（可选，默认用前 TP 张可见卡）
 export MAX_BATCH_SIZE=64
-export KV_BUDGET_GB=40      # 按单卡可用显存填
+export KV_BUDGET_GB=40         # 按【单卡】可用显存填；num-blocks 会按 per-rank KV 算
 bash scripts/run_all.sh
 ```
+
+注意：`KV_BUDGET_GB` 填的是单张卡的 KV 预算，`kv_budget.py` 已把 `n_kv_head` 除以 `TP`，所以算出的 `num-blocks` 是「每个 rank」的块数，与服务端语义一致。
+
+**本工具对多卡做了什么 / 没做什么**（如实说明）：
+- ✅ `--tp` 参数贯通、`CUDA_VISIBLE_DEVICES` 选卡、KV 按 per-rank 计算。
+- ⚠️ 未在真实多卡机上跑通验证（开发环境无 GPU）；首次多卡启动请先 `TP=2` 小模型验证通信，再上 70B。
+- ⚠️ 未暴露 InfiniCCL/NCCL 细粒度调参；如需跨机或特定拓扑，按 InfiniLM 文档另配。
 
 A100 80G 单卡 8B 想复刻参考配置，直接写死：`NUM_BLOCKS=6144 MAX_BATCH_SIZE=64 bash scripts/start_server.sh`。
 
