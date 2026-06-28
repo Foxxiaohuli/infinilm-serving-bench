@@ -1,0 +1,5 @@
+# 客户端压测工具（提供 `vllm bench serve`）
+vllm>=0.6.0
+# 结果分析（可选）
+pandas
+matplotlib

@@ -1,0 +1,14 @@
+# 压测产物
+results/run_*/
+results/_server_logs/
+results/.server.pid
+*.png
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
