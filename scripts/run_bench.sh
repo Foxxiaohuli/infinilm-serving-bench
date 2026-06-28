@@ -17,6 +17,8 @@ IN_LIST=(${IN:-32 256 4096})
 OUT_LIST=(${OUT:-256 1024 2048 4096})
 PROMPTS_MULT="${PROMPTS_MULT:-1}"     # num-prompts = batch * 此倍数
 REQUEST_RATE="${REQUEST_RATE:-inf}"   # inf = burst 模式
+SEED="${SEED:-42}"                    # 【修复】提供默认 seed，避免空值导致参数解析失败
+TEMPERATURE="${TEMPERATURE:-0}"       # 【新增】thinking 模型建议显式指定 temperature=0 保证可复现
 
 command -v vllm >/dev/null 2>&1 || { echo "未找到 vllm（客户端压测工具），先 pip install vllm" >&2; exit 1; }
 
@@ -49,7 +51,8 @@ for b in "${BATCH_LIST[@]}"; do
         continue
       fi
 
-      seed=$(date +%s)
+      # 【修复】使用带默认值的 SEED，不再依赖外部未定义的环境变量
+      seed="${SEED}"
       num_prompts=$(( b * PROMPTS_MULT ))
       base="${GPU_TAG}_${SERVED_NAME}_b${b}_in${in_len}_out${out_len}"
       txt="$OUTDIR/${base}.txt"
@@ -64,10 +67,12 @@ for b in "${BATCH_LIST[@]}"; do
         --backend openai-chat \
         --model "$SERVED_NAME" \
         --tokenizer "$MODEL" \
+        --trust-remote-code \
         --endpoint /v1/chat/completions \
         --host 127.0.0.1 --port "$PORT" \
         --request-rate "$REQUEST_RATE" \
         --seed "$seed" \
+        --temperature "$TEMPERATURE" \
         --num-prompts "$num_prompts" \
         --max-concurrency "$b" \
         --random-input-len "$in_len" \

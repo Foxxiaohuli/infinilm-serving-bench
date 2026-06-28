@@ -48,9 +48,9 @@ pip install -r requirements.txt   # vllm + 可选 pandas/matplotlib
 所有参数集中在 [`scripts/env.sh`](scripts/env.sh)，用环境变量覆盖即可。最常改的三个：
 
 ```bash
-export INFINILM_HOME=/path/to/InfiniLM            # 源码根目录
-export MODEL=/path/to/9g_8b_thinking_llama        # 模型目录
-export SERVED_NAME=9g_8b_thinking                 # 对外模型名
+export INFINILM_HOME=/workspace/InfiniLM      # 源码根目录
+export MODEL=/workspace/9g_8b_thinking        # 模型目录
+export SERVED_NAME=9g_8b_thinking             # 对外模型名
 ```
 
 可选：`PORT`(8102) `TP`(1) `MAX_BATCH_SIZE`(64) `KV_BUDGET_GB`(5.0) `NUM_BLOCKS`(0=自动)。
